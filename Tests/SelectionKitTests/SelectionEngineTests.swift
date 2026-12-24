@@ -79,6 +79,50 @@ struct SelectionEngineTests {
         }
     }
 
+    @Test("selectAll with duplicate IDs, then clear, then exit")
+    @MainActor
+    func selectAllWithDuplicates_thenClear_thenExit() async {
+        let first = UUID()
+        let second = UUID()
+        let third = UUID()
+        let store = TestStore(initialState: SelectionEngine.State()) { SelectionEngine() }
+
+        await store.send(.enter) {
+            $0.isEnabled = true
+        }
+        await store.send(.toggle(first)) {
+            $0.selected = [first]
+        }
+
+        await store.send(.selectAll([second, third, second])) {
+            $0.selected = [second, third]
+        }
+        #expect(store.state.isEnabled)
+        #expect(store.state.selectedCount == 2)
+
+        await store.send(.clear) {
+            $0.selected = []
+        }
+        #expect(store.state.isEnabled)
+
+        await store.send(.exit) {
+            $0.isEnabled = false
+        }
+        #expect(store.state.selected.isEmpty)
+    }
+
+    @Test("removing IDs of deleted items leaves the mode unchanged")
+    func removingDeletedIDs_leavesModeUnchanged() {
+        let kept = UUID()
+        let deleted = UUID()
+        var state = SelectionEngine.State(isEnabled: true, selected: [kept, deleted])
+
+        state.selected.formIntersection([kept])
+
+        #expect(state.selected == [kept])
+        #expect(state.isEnabled)
+    }
+
     @Test("hasSelection is true when items selected")
     func hasSelection_trueWhenItemsSelected() {
         let state = SelectionEngine.State(selected: [UUID()])
