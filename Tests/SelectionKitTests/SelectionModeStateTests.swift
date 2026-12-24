@@ -91,6 +91,54 @@ struct SelectionModeStateTests {
         #expect(state.isEmpty)
     }
 
+    @Test("selectAll with duplicate IDs, then deselectAll, then exit")
+    func selectAllWithDuplicates_thenDeselectAll_thenExit() {
+        let state = SelectionModeState<String>()
+        let items = [IdentifiableItem(id: "b"), IdentifiableItem(id: "c"), IdentifiableItem(id: "b")]
+
+        state.enterSelectionMode()
+        state.toggle("a")
+
+        state.selectAll(items)
+        #expect(state.isSelecting)
+        #expect(state.selectedIds == ["a", "b", "c"])
+        #expect(state.count == 3)
+
+        state.deselectAll()
+        #expect(state.isSelecting)
+        #expect(state.selectedIds.isEmpty)
+
+        state.exitSelectionMode()
+        #expect(!state.isSelecting)
+        #expect(state.selectedIds.isEmpty)
+    }
+
+    @Test("toggling the final item off leaves the mode active")
+    func togglingFinalItemOff_leavesModeActive() {
+        let state = SelectionModeState<String>()
+
+        state.enterSelectionMode()
+        state.toggle("a")
+        state.toggle("a")
+
+        #expect(state.isSelecting)
+        #expect(state.selectedIds.isEmpty)
+    }
+
+    @Test("removing IDs of deleted items leaves the mode unchanged")
+    func removingDeletedIDs_leavesModeUnchanged() {
+        let state = SelectionModeState<String>()
+        let remaining = [IdentifiableItem(id: "a")]
+
+        state.enterSelectionMode()
+        state.toggle("a")
+        state.toggle("b")
+        state.selectedIds.formIntersection(remaining.map(\.id))
+
+        #expect(state.isSelecting)
+        #expect(state.selectedIds == ["a"])
+    }
+
     @Test("toggleSelectionMode switches on then off")
     func toggleSelectionMode_switchesOnThenOff() {
         let state = SelectionModeState<UUID>()
